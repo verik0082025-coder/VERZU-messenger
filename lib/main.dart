@@ -275,12 +275,46 @@ class _ProfilePage extends StatelessWidget {
           child: Text('Настрой аккаунт VERZU',
               style: TextStyle(color: _muted, fontSize: 12)),
         ),
+        const SizedBox(height: 12),
+        FutureBuilder<Map<String, dynamic>>(
+          future: Supabase.instance.client
+              .from('profiles')
+              .select('display_name, username')
+              .eq('id', Supabase.instance.client.auth.currentUser!.id)
+              .single(),
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final profile = snapshot.data!;
+            return Column(
+              children: [
+                Text(profile['display_name'] as String? ?? 'VERZU user',
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                SelectableText('@${profile['username'] ?? ''}',
+                  style: const TextStyle(color: _violet, fontSize: 13)),
+                const Text('Твой username — отправь его друзьям, чтобы они нашли тебя.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 11)),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 28),
         const _ProfileItem(Icons.person_outline, 'Личные данные'),
         const _ProfileItem(Icons.lock_outline, 'Конфиденциальность'),
         const _ProfileItem(Icons.notifications_none, 'Уведомления'),
         const _ProfileItem(Icons.palette_outlined, 'Оформление'),
         const _ProfileItem(Icons.info_outline, 'О приложении'),
+        const SizedBox(height: 20),
+        FilledButton.tonalIcon(
+          onPressed: () async {
+            await Supabase.instance.client.auth.signOut();
+          },
+          icon: const Icon(Icons.logout),
+          label: const Text('Выйти из аккаунта'),
+        ),
         const SizedBox(height: 20),
         const Center(
           child: Text('VERZU MESSENGER • 0.1.0',
