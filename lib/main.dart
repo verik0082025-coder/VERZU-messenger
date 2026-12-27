@@ -101,7 +101,7 @@ class _MessengerHomeState extends State<MessengerHome> {
           children: [
             _TopBar(
               title: _tabs[_tab].label,
-              action: _tab == 0 ? Icons.edit_square : null,
+              action: null,
             ),
             Expanded(child: _page()),
           ],
