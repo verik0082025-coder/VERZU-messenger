@@ -610,33 +610,51 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
                     final mine = message['sender_id'] == myId;
                     return Align(
                       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.sizeOf(context).width * .78),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.fromLTRB(13, 10, 11, 7),
-                        decoration: BoxDecoration(
-                          color: mine ? _chatAlt : _chatSurface,
-                          borderRadius: BorderRadius.only(
-                            topLeft: const Radius.circular(17),
-                            topRight: const Radius.circular(17),
-                            bottomLeft: Radius.circular(mine ? 17 : 5),
-                            bottomRight: Radius.circular(mine ? 5 : 17),
+                      child: Column(
+                        crossAxisAlignment:
+                            mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: Text(
+                              (message['sender_name'] as String?) ?? 'VERZU user',
+                              style: const TextStyle(
+                                color: _chatViolet,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                          border: Border.all(color: mine
-                            ? _chatViolet.withValues(alpha: .22)
-                            : Colors.white.withValues(alpha: .04)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(message['body'] as String,
-                              style: const TextStyle(fontSize: 14, height: 1.35)),
-                            const SizedBox(height: 4),
-                            Text(_formatTime(message['created_at']),
-                              style: const TextStyle(color: _chatMuted, fontSize: 9)),
-                          ],
-                        ),
+                          const SizedBox(height: 4),
+                          Container(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * .78),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.fromLTRB(13, 10, 11, 7),
+                            decoration: BoxDecoration(
+                              color: mine ? _chatAlt : _chatSurface,
+                              borderRadius: BorderRadius.only(
+                                topLeft: const Radius.circular(17),
+                                topRight: const Radius.circular(17),
+                                bottomLeft: Radius.circular(mine ? 17 : 5),
+                                bottomRight: Radius.circular(mine ? 5 : 17),
+                              ),
+                              border: Border.all(color: mine
+                                ? _chatViolet.withValues(alpha: .22)
+                                : Colors.white.withValues(alpha: .04)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(message['body'] as String,
+                                  style: const TextStyle(fontSize: 14, height: 1.35)),
+                                const SizedBox(height: 4),
+                                Text(_formatTime(message['created_at']),
+                                  style: const TextStyle(color: _chatMuted, fontSize: 9)),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   },
