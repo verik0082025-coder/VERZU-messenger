@@ -81,10 +81,16 @@ class _MessengerHomeState extends State<MessengerHome> {
     );
   }
 
+  void _openChat(_ChatData chat) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ChatScreen(chat: chat)),
+    );
+  }
+
   Widget _page() {
     switch (_tab) {
       case 0:
-        return const _ChatsPage();
+        return _ChatsPage(onChatOpen: _openChat);
       case 1:
         return const _EmptyPage(
           icon: Icons.people_alt_rounded,
@@ -213,7 +219,7 @@ class _ChatsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        for (final chat in _demoChats) _ChatTile(chat: chat),
+        for (final chat in _demoChats)\n          _ChatTile(chat: chat, onTap: () => onChatOpen(chat)),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(14),
@@ -349,6 +355,215 @@ class _ChatTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class _Message {
+  const _Message({required this.text, required this.isMine, required this.time});
+  final String text;
+  final bool isMine;
+  final String time;
+}
+
+class ChatScreen extends StatefulWidget {
+  const ChatScreen({super.key, required this.chat});
+  final _ChatData chat;
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _controller = TextEditingController();
+  final _messages = <_Message>[
+    const _Message(
+      text: 'Привет! Это тестовый диалог VERZU.',
+      isMine: false,
+      time: '21:40',
+    ),
+    const _Message(
+      text: 'Проверяем, как работает новый мессенджер 👀',
+      isMine: true,
+      time: '21:41',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _sendMessage() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    final now = TimeOfDay.now().format(context);
+    setState(() {
+      _messages.add(_Message(text: text, isMine: true, time: now));
+      _controller.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: _surface,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 19,
+              backgroundColor: _surfaceAlt,
+              child: Text(
+                widget.chat.initial,
+                style: const TextStyle(
+                  color: _violet,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.chat.name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    widget.chat.online ? 'в сети' : 'был(а) недавно',
+                    style: const TextStyle(color: _muted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.call_outlined, color: _violet),
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.videocam_outlined, color: _violet),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
+              itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                final message = _messages[index];
+                return Align(
+                  alignment: message.isMine
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: Container(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.fromLTRB(13, 10, 11, 7),
+                    decoration: BoxDecoration(
+                      color: message.isMine ? _surfaceAlt : _surface,
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(17),
+                        topRight: const Radius.circular(17),
+                        bottomLeft: Radius.circular(message.isMine ? 17 : 5),
+                        bottomRight: Radius.circular(message.isMine ? 5 : 17),
+                      ),
+                      border: Border.all(
+                        color: message.isMine
+                            ? _violet.withValues(alpha: 0.22)
+                            : Colors.white.withValues(alpha: 0.04),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          message.text,
+                          style: const TextStyle(fontSize: 14, height: 1.35),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          message.time,
+                          style: const TextStyle(color: _muted, fontSize: 9),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+              decoration: const BoxDecoration(
+                color: _surface,
+                border: Border(top: BorderSide(color: Color(0x221FFFFFF))),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () {},
+                    icon: const Icon(Icons.add_circle_outline, color: _violet),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      minLines: 1,
+                      maxLines: 5,
+                      textCapitalization: TextCapitalization.sentences,
+                      onSubmitted: (_) => _sendMessage(),
+                      decoration: InputDecoration(
+                        hintText: 'Сообщение...',
+                        hintStyle: const TextStyle(color: _muted, fontSize: 13),
+                        filled: true,
+                        fillColor: _background,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 11,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  Material(
+                    color: _violet,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      onPressed: _sendMessage,
+                      icon: const Icon(
+                        Icons.arrow_upward_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
