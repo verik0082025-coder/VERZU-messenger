@@ -41,6 +41,35 @@ create table if not exists public.messages (
   deleted_at timestamptz
 );
 
+-- Create a profile row automatically after successful sign-up.
+create or replace function private.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.profiles (id, display_name)
+  values (
+    new.id,
+    coalesce(
+      nullif(new.raw_user_meta_data ->> 'display_name', ''),
+      nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+      'VERZU user'
+    )
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$;
+
+revoke all on function private.handle_new_user() from public;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function private.handle_new_user();
+
 create index if not exists idx_members_user on public.conversation_members(user_id, conversation_id);
 create index if not exists idx_messages_conversation_created on public.messages(conversation_id, created_at desc);
 create index if not exists idx_conversations_last_message on public.conversations(last_message_at desc);
