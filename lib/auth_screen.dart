@@ -117,7 +117,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     style: const TextStyle(color: _muted, fontSize: 13)),
                   const SizedBox(height: 24),
                   if (_isRegister) ...[
-                    _field(_name, 'Имя пользователя', Icons.person_outline),
+                    _field(_name, 'Как тебя называть', Icons.person_outline),
                     const SizedBox(height: 13),
                   ],
                   _field(_email, 'Электронная почта', Icons.email_outlined,
