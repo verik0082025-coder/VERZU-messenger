@@ -13,7 +13,7 @@ Future<void> main() async {
       publishableKey: supabasePublishableKey,
     );
   }
-  runApp(const VerzuApp(supabaseConfigured: supabaseConfigured));
+  runApp(VerzuApp(supabaseConfigured: supabaseConfigured));
 }
 
 const _background = Color(0xFF09090D);
