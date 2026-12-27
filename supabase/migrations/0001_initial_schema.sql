@@ -170,8 +170,14 @@ with check (
 
 create policy "Senders edit their own messages"
 on public.messages for update to authenticated
-using ((select auth.uid()) = sender_id)
-with check ((select auth.uid()) = sender_id);
+using (
+  (select auth.uid()) = sender_id
+  and private.is_conversation_member(conversation_id)
+)
+with check (
+  (select auth.uid()) = sender_id
+  and private.is_conversation_member(conversation_id)
+);
 
 -- Keep the conversation preview timestamp in sync with new messages.
 create or replace function private.bump_conversation_last_message()
