@@ -1,28 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'app_config.dart';
 import 'auth_screen.dart';
+import 'connection_check_page.dart';
 import 'live_chats_page.dart';
-
-// Supabase publishable keys are intended for client apps. Never place a service-role key here.
-const _supabaseUrl = String.fromEnvironment(
-  'SUPABASE_URL',
-  defaultValue: 'https://geodzkquclvmfdhufgfo.supabase.co',
-);
-const _supabaseKey = String.fromEnvironment(
-  'SUPABASE_PUBLISHABLE_KEY',
-  defaultValue: 'sb_publishable_qLgUtNtL2Hd9N3hzdAmZzg_l7NGS8S7',
-);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final configured = _supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty;
-  if (configured) {
+  if (supabaseConfigured) {
     await Supabase.initialize(
-      url: _supabaseUrl,
-      publishableKey: _supabaseKey,
+      url: supabaseUrl,
+      publishableKey: supabasePublishableKey,
     );
   }
-  runApp(VerzuApp(supabaseConfigured: configured));
+  runApp(const VerzuApp(supabaseConfigured: supabaseConfigured));
 }
 
 const _background = Color(0xFF09090D);
@@ -353,6 +344,17 @@ class SettingsPage extends StatelessWidget {
           const _ProfileItem(Icons.notifications_none, 'Уведомления'),
           const _ProfileItem(Icons.palette_outlined, 'Оформление'),
           const Divider(height: 28),
+          ListTile(
+            leading: const Icon(Icons.network_check_rounded, color: _violet),
+            title: const Text('Проверка соединения'),
+            subtitle: const Text('Проверить работу VERZU без VPN'),
+            trailing: const Icon(Icons.chevron_right, color: _muted),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const ConnectionCheckPage(),
+              ),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.code_rounded, color: _violet),
             title: const Text('Меню разработчика'),
