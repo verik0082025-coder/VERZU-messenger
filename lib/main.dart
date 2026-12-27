@@ -102,7 +102,9 @@ class _MessengerHomeState extends State<MessengerHome> {
           children: [
             _TopBar(
               title: _tabs[_tab].label,
-              action: null,
+              onSettings: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsPage()),
+              ),
             ),
             Expanded(child: _page()),
           ],
@@ -154,9 +156,9 @@ class _TabInfo {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.title, this.action});
+  const _TopBar({required this.title, this.onSettings});
   final String title;
-  final IconData? action;
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -203,11 +205,11 @@ class _TopBar extends StatelessWidget {
               ],
             ),
           ),
-          if (action != null)
+          if (onSettings != null)
             IconButton(
-              onPressed: () {},
-              icon: Icon(action, color: _violet),
-              tooltip: 'Новое сообщение',
+              onPressed: onSettings,
+              icon: const Icon(Icons.settings_rounded, color: _violet),
+              tooltip: 'Настройки',
             ),
         ],
       ),
@@ -244,6 +246,115 @@ class _EmptyPage extends StatelessWidget {
                 style: const TextStyle(color: _muted)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  Future<void> _openDeveloperMenu(BuildContext context) async {
+    final codeController = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Меню разработчика'),
+        content: TextField(
+          controller: codeController,
+          autofocus: true,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'Код разработчика',
+            prefixIcon: Icon(Icons.key_rounded),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, codeController.text),
+            child: const Text('Продолжить'),
+          ),
+        ],
+      ),
+    );
+    codeController.dispose();
+    if (code == null || !context.mounted) return;
+
+    final titleController = TextEditingController();
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Новая общедоступная группа'),
+        content: TextField(
+          controller: titleController,
+          autofocus: true,
+          maxLength: 80,
+          decoration: const InputDecoration(
+            labelText: 'Название группы',
+            hintText: 'Например, Общага',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, titleController.text.trim()),
+            child: const Text('Создать'),
+          ),
+        ],
+      ),
+    );
+    titleController.dispose();
+    if (title == null || title.trim().isEmpty || !context.mounted) return;
+
+    try {
+      await Supabase.instance.client.rpc(
+        'create_public_group',
+        params: {'p_title': title.trim(), 'p_code': code},
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Общедоступная группа создана. Она уже видна в каталоге VERZU.')),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Настройки'),
+        backgroundColor: _surface,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('АККАУНТ И ПРИЛОЖЕНИЕ',
+            style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.5)),
+          const SizedBox(height: 8),
+          const _ProfileItem(Icons.lock_outline, 'Конфиденциальность'),
+          const _ProfileItem(Icons.notifications_none, 'Уведомления'),
+          const _ProfileItem(Icons.palette_outlined, 'Оформление'),
+          const Divider(height: 28),
+          ListTile(
+            leading: const Icon(Icons.code_rounded, color: _violet),
+            title: const Text('Меню разработчика'),
+            subtitle: const Text('Управление общедоступными группами'),
+            trailing: const Icon(Icons.chevron_right, color: _muted),
+            onTap: () => _openDeveloperMenu(context),
+          ),
+        ],
       ),
     );
   }
