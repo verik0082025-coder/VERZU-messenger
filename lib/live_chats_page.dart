@@ -170,6 +170,13 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
     if (choice == 'group') await _newGroup();
   }
 
+  Future<void> _openPublicGroups() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const PublicGroupsPage(),
+    ));
+    if (mounted) _reload();
+  }
+
   Future<void> _open(VerzuChat chat) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => LiveChatScreen(chat: chat, service: _service),
@@ -236,6 +243,12 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
                       icon: const Icon(Icons.group_add_outlined),
                       label: const Text('Создать группу'),
                     ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _openPublicGroups,
+                      icon: const Icon(Icons.public_rounded),
+                      label: const Text('Открытые группы VERZU'),
+                    ),
                   ],
                 ),
               ),
@@ -261,7 +274,16 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _openPublicGroups,
+                    icon: const Icon(Icons.public_rounded),
+                    label: const Text('Открытые группы VERZU'),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     const Expanded(
@@ -307,6 +329,167 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
         foregroundColor: Colors.white,
         child: const Icon(Icons.add),
       ),
+    );
+  }
+}
+
+class PublicGroupsPage extends StatefulWidget {
+  const PublicGroupsPage({super.key});
+
+  @override
+  State<PublicGroupsPage> createState() => _PublicGroupsPageState();
+}
+
+class _PublicGroupsPageState extends State<PublicGroupsPage> {
+  final _service = VerzuChatService();
+  List<Map<String, dynamic>> _groups = [];
+  Set<String> _joined = {};
+  bool _loading = true;
+  String? _error;
+  String? _joining;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final userId = Supabase.instance.client.auth.currentUser!.id;
+      final results = await Future.wait([
+        _service.loadPublicGroups(),
+        Supabase.instance.client
+            .from('conversation_members')
+            .select('conversation_id')
+            .eq('user_id', userId),
+      ]);
+      final members = results[1] as List;
+      if (!mounted) return;
+      setState(() {
+        _groups = results[0] as List<Map<String, dynamic>>;
+        _joined = members.map((row) => row['conversation_id'] as String).toSet();
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _join(Map<String, dynamic> group) async {
+    final id = group['id'] as String;
+    setState(() => _joining = id);
+    try {
+      await _service.joinPublicGroup(id);
+      if (!mounted) return;
+      setState(() {
+        _joined.add(id);
+        _joining = null;
+      });
+      final chats = await _service.loadChats();
+      final matches = chats.where((chat) => chat.id == id);
+      if (matches.isNotEmpty && mounted) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => LiveChatScreen(chat: matches.first, service: _service),
+        ));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _joining = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _chatBg,
+      appBar: AppBar(
+        backgroundColor: _chatSurface,
+        title: const Text('Открытые группы'),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        TextButton(onPressed: _refresh, child: const Text('Повторить')),
+                      ],
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: _groups.isEmpty
+                      ? ListView(
+                          children: const [
+                            SizedBox(height: 130),
+                            Icon(Icons.public_rounded, size: 54, color: _chatViolet),
+                            SizedBox(height: 14),
+                            Center(child: Text('Пока нет открытых групп')),
+                            SizedBox(height: 6),
+                            Center(
+                              child: Text(
+                                'Новые общедоступные группы появятся здесь.',
+                                style: TextStyle(color: _chatMuted),
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _groups.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final group = _groups[index];
+                            final id = group['id'] as String;
+                            final title = group['title'] as String? ?? 'Группа VERZU';
+                            final joined = _joined.contains(id);
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: _chatSurface,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: ListTile(
+                                leading: const CircleAvatar(
+                                  backgroundColor: _chatAlt,
+                                  child: Icon(Icons.groups_rounded, color: _chatViolet),
+                                ),
+                                title: Text(title,
+                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: const Text('Общедоступная группа VERZU',
+                                  style: TextStyle(color: _chatMuted, fontSize: 11)),
+                                trailing: joined
+                                    ? const Text('Вы вступили',
+                                        style: TextStyle(color: _chatMuted, fontSize: 11))
+                                    : FilledButton(
+                                        onPressed: _joining == id ? null : () => _join(group),
+                                        child: _joining == id
+                                            ? const SizedBox(
+                                                width: 16, height: 16,
+                                                child: CircularProgressIndicator(strokeWidth: 2))
+                                            : const Text('Вступить'),
+                                      ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
     );
   }
 }
