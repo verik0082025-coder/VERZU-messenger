@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'connection_check_page.dart';
+
 const _bg = Color(0xFF09090D);
 const _panel = Color(0xFF14141C);
 const _violet = Color(0xFF9B75FF);
@@ -175,6 +177,18 @@ class _AuthScreenState extends State<AuthScreen> {
                         ? 'Уже есть аккаунт? Войти'
                         : 'Нет аккаунта? Зарегистрироваться',
                       style: const TextStyle(color: _violet)),
+                  ),
+                  TextButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const ConnectionCheckPage(),
+                              ),
+                            ),
+                    icon: const Icon(Icons.network_check_rounded, size: 18),
+                    label: const Text('Проверить подключение без VPN'),
+                    style: TextButton.styleFrom(foregroundColor: _violet),
                   ),
                   const SizedBox(height: 24),
                   const Text('VERZU MESSENGER • BETA',
