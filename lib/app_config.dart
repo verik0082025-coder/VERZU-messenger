@@ -8,5 +8,5 @@ const supabasePublishableKey = String.fromEnvironment(
   defaultValue: 'sb_publishable_qLgUtNtL2Hd9N3hzdAmZzg_l7NGS8S7',
 );
 
-const supabaseConfigured =
+final supabaseConfigured =
     supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
