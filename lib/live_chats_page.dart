@@ -123,7 +123,7 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
 
     final title = values['title'] ?? '';
     final usernames = (values['members'] ?? '')
-        .split(RegExp(r'[,\\s]+'))
+        .split(RegExp(r'[,\s]+'))
         .map((value) => value.trim().replaceFirst(RegExp(r'^@'), ''))
         .where((value) => value.isNotEmpty)
         .toSet()
