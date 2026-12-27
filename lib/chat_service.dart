@@ -50,19 +50,20 @@ class VerzuChatService {
     final result = <VerzuChat>[];
     for (final conversation in conversations) {
       final id = conversation['id'] as String;
-      final others = await _client
-          .from('conversation_members')
-          .select('user_id, profiles(display_name, username)')
-          .eq('conversation_id', id)
-          .neq('user_id', userId)
-          .limit(1);
-
       var name = (conversation['title'] as String?) ?? 'Новый чат';
       var username = '';
-      if (others.isNotEmpty) {
-        final profile = others.first['profiles'] as Map<String, dynamic>?;
-        name = (profile?['display_name'] as String?) ?? name;
-        username = (profile?['username'] as String?) ?? '';
+      if (conversation['kind'] == 'direct') {
+        final others = await _client
+            .from('conversation_members')
+            .select('user_id, profiles(display_name, username)')
+            .eq('conversation_id', id)
+            .neq('user_id', userId)
+            .limit(1);
+        if (others.isNotEmpty) {
+          final profile = others.first['profiles'] as Map<String, dynamic>?;
+          name = (profile?['display_name'] as String?) ?? name;
+          username = (profile?['username'] as String?) ?? '';
+        }
       }
 
       final latest = await _client
