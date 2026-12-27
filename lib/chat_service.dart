@@ -83,7 +83,7 @@ class VerzuChatService {
       result.add(VerzuChat(
         id: id,
         name: name,
-        initial: name.isEmpty ? 'V' : name.characters.first.toUpperCase(),
+        initial: name.isEmpty ? 'V' : name.substring(0, 1).toUpperCase(),
         lastMessage: preview,
         time: time,
         username: username,
