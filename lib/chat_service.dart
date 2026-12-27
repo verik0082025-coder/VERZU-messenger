@@ -22,6 +22,7 @@ class VerzuChatService {
   VerzuChatService() : _client = Supabase.instance.client;
 
   final SupabaseClient _client;
+  final Map<String, String> _senderNames = {};
 
   String get currentUserId {
     final id = _client.auth.currentUser?.id;
@@ -43,24 +44,29 @@ class VerzuChatService {
         .toList();
     if (ids.isEmpty) return [];
 
-    final conversations = await _client
-        .from('conversations')
-        .select('id, kind, title, last_message_at')
-        .inFilter('id', ids)
-        .order('last_message_at', ascending: false);
-
-    final participantRows = await _client
-        .from('conversation_members')
-        .select('conversation_id, user_id, profiles(display_name, username)')
-        .inFilter('conversation_id', ids)
-        .neq('user_id', userId);
-
-    final latestMessages = await _client
-        .from('messages')
-        .select('conversation_id, body, created_at')
-        .inFilter('conversation_id', ids)
-        .order('created_at', ascending: false)
-        .limit(500);
+    // These reads are independent. Run them together to avoid three network
+    // round trips in series, which is especially slow on mobile connections.
+    final results = await Future.wait([
+      _client
+          .from('conversations')
+          .select('id, kind, title, last_message_at')
+          .inFilter('id', ids)
+          .order('last_message_at', ascending: false),
+      _client
+          .from('conversation_members')
+          .select('conversation_id, user_id, profiles(display_name, username)')
+          .inFilter('conversation_id', ids)
+          .neq('user_id', userId),
+      _client
+          .from('messages')
+          .select('conversation_id, body, created_at')
+          .inFilter('conversation_id', ids)
+          .order('created_at', ascending: false)
+          .limit(500),
+    ]);
+    final conversations = results[0];
+    final participantRows = results[1];
+    final latestMessages = results[2];
 
     final participantByConversation = <String, Map<String, dynamic>>{};
     for (final row in participantRows) {
@@ -146,23 +152,29 @@ class VerzuChatService {
           .toList();
       if (senderIds.isEmpty) return rows;
 
-      final profiles = await _client
-          .from('profiles')
-          .select('id, display_name, username')
-          .inFilter('id', senderIds);
-      final namesById = <String, String>{};
-      for (final profile in profiles) {
-        final id = profile['id'] as String;
-        final displayName = (profile['display_name'] as String?)?.trim();
-        final username = (profile['username'] as String?)?.trim();
-        namesById[id] = displayName?.isNotEmpty == true
-            ? displayName!
-            : (username?.isNotEmpty == true ? username! : 'VERZU user');
+      final missingSenderIds =
+          senderIds.where((id) => !_senderNames.containsKey(id)).toList();
+      if (missingSenderIds.isNotEmpty) {
+        final profiles = await _client
+            .from('profiles')
+            .select('id, display_name, username')
+            .inFilter('id', missingSenderIds);
+        for (final profile in profiles) {
+          final id = profile['id'] as String;
+          final displayName = (profile['display_name'] as String?)?.trim();
+          final username = (profile['username'] as String?)?.trim();
+          _senderNames[id] = displayName?.isNotEmpty == true
+              ? displayName!
+              : (username?.isNotEmpty == true ? username! : 'VERZU user');
+        }
+        for (final id in missingSenderIds) {
+          _senderNames.putIfAbsent(id, () => 'VERZU user');
+        }
       }
 
       return rows.map((row) => <String, dynamic>{
         ...row,
-        'sender_name': namesById[row['sender_id']] ?? 'VERZU user',
+        'sender_name': _senderNames[row['sender_id']] ?? 'VERZU user',
       }).toList();
     });
   }
