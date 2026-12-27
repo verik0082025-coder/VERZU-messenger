@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
 
-const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+// Supabase publishable keys are intended for client apps. Never place a service-role key here.
+const _supabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://geodzkquclvmfdhufgfo.supabase.co',
+);
+const _supabaseKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+  defaultValue: 'sb_publishable_qLgUtNtL2Hd9N3hzdAmZzg_l7NGS8S7',
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
