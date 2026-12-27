@@ -515,7 +515,7 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
               decoration: const BoxDecoration(
                 color: _surface,
-                border: Border(top: BorderSide(color: Color(0x221FFFFFF))),
+                border: Border(top: BorderSide(color: Color(0x22FFFFFF))),
               ),
               child: Row(
                 children: [
