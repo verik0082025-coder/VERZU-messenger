@@ -31,12 +31,14 @@ class VerzuChatService {
 
   Future<List<VerzuChat>> loadChats() async {
     final userId = currentUserId;
-    final membershipRows = await _client
+
+    // Fetch chats in batches instead of making 2-3 requests per chat.
+    final memberships = await _client
         .from('conversation_members')
         .select('conversation_id')
         .eq('user_id', userId);
 
-    final ids = membershipRows
+    final ids = memberships
         .map((row) => row['conversation_id'] as String)
         .toList();
     if (ids.isEmpty) return [];
@@ -47,38 +49,57 @@ class VerzuChatService {
         .inFilter('id', ids)
         .order('last_message_at', ascending: false);
 
+    final participantRows = await _client
+        .from('conversation_members')
+        .select('conversation_id, user_id, profiles(display_name, username)')
+        .inFilter('conversation_id', ids)
+        .neq('user_id', userId);
+
+    final latestMessages = await _client
+        .from('messages')
+        .select('conversation_id, body, created_at')
+        .inFilter('conversation_id', ids)
+        .order('created_at', ascending: false)
+        .limit(500);
+
+    final participantByConversation = <String, Map<String, dynamic>>{};
+    for (final row in participantRows) {
+      participantByConversation.putIfAbsent(
+        row['conversation_id'] as String,
+        () => row,
+      );
+    }
+
+    final latestByConversation = <String, Map<String, dynamic>>{};
+    for (final row in latestMessages) {
+      latestByConversation.putIfAbsent(
+        row['conversation_id'] as String,
+        () => row,
+      );
+    }
+
     final result = <VerzuChat>[];
     for (final conversation in conversations) {
       final id = conversation['id'] as String;
       var name = (conversation['title'] as String?) ?? 'Новый чат';
       var username = '';
+
       if (conversation['kind'] == 'direct') {
-        final others = await _client
-            .from('conversation_members')
-            .select('user_id, profiles(display_name, username)')
-            .eq('conversation_id', id)
-            .neq('user_id', userId)
-            .limit(1);
-        if (others.isNotEmpty) {
-          final profile = others.first['profiles'] as Map<String, dynamic>?;
-          name = (profile?['display_name'] as String?) ?? name;
-          username = (profile?['username'] as String?) ?? '';
-        }
+        final member = participantByConversation[id];
+        final profile = member?['profiles'] as Map<String, dynamic>?;
+        name = (profile?['display_name'] as String?) ?? name;
+        username = (profile?['username'] as String?) ?? '';
       }
 
-      final latest = await _client
-          .from('messages')
-          .select('body, created_at')
-          .eq('conversation_id', id)
-          .order('created_at', ascending: false)
-          .limit(1);
-
+      final latest = latestByConversation[id];
       var preview = 'Начните общение';
       var time = '';
-      if (latest.isNotEmpty) {
-        preview = latest.first['body'] as String;
-        final created = DateTime.parse(latest.first['created_at'] as String).toLocal();
-        time = '${created.hour.toString().padLeft(2, '0')}:${created.minute.toString().padLeft(2, '0')}';
+      if (latest != null) {
+        preview = latest['body'] as String;
+        final created =
+            DateTime.parse(latest['created_at'] as String).toLocal();
+        time =
+            '${created.hour.toString().padLeft(2, '0')}:${created.minute.toString().padLeft(2, '0')}';
       }
 
       result.add(VerzuChat(
@@ -117,7 +138,33 @@ class VerzuChatService {
         .from('messages')
         .stream(primaryKey: ['id'])
         .eq('conversation_id', conversationId)
-        .order('created_at');
+        .order('created_at')
+        .asyncMap((rows) async {
+      final senderIds = rows
+          .map((row) => row['sender_id'] as String)
+          .toSet()
+          .toList();
+      if (senderIds.isEmpty) return rows;
+
+      final profiles = await _client
+          .from('profiles')
+          .select('id, display_name, username')
+          .inFilter('id', senderIds);
+      final namesById = <String, String>{};
+      for (final profile in profiles) {
+        final id = profile['id'] as String;
+        final displayName = (profile['display_name'] as String?)?.trim();
+        final username = (profile['username'] as String?)?.trim();
+        namesById[id] = displayName?.isNotEmpty == true
+            ? displayName!
+            : (username?.isNotEmpty == true ? username! : 'VERZU user');
+      }
+
+      return rows.map((row) => <String, dynamic>{
+        ...row,
+        'sender_name': namesById[row['sender_id']] ?? 'VERZU user',
+      }).toList();
+    });
   }
 
   Future<void> sendMessage(String conversationId, String body) async {
