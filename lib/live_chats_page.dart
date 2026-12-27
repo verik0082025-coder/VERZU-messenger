@@ -371,7 +371,7 @@ class _PublicGroupsPageState extends State<PublicGroupsPage> {
       final members = results[1] as List;
       if (!mounted) return;
       setState(() {
-        _groups = results[0] as List<Map<String, dynamic>>;
+        _groups = results[0];
         _joined = members.map((row) => row['conversation_id'] as String).toSet();
         _loading = false;
       });
