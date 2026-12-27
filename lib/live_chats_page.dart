@@ -524,7 +524,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
 
   @override
   void dispose() {
-    __disposeDialogController(controller);
+    _controller.dispose();
     super.dispose();
   }
 
