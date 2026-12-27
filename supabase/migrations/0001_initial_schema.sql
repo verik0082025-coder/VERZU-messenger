@@ -47,7 +47,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $body$
 begin
   insert into public.profiles (id, display_name)
   values (
@@ -61,7 +61,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$;
+$body$;
 
 revoke all on function private.handle_new_user() from public;
 
