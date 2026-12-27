@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:verzu_messenger/main.dart';
+import 'package:verzu_messenger/auth_screen.dart';
 
 void main() {
-  testWidgets('demo mode opens the VERZU messenger shell', (tester) async {
-    await tester.pumpWidget(const VerzuApp(supabaseConfigured: false));
-    expect(find.text('VERZU MESSENGER'), findsOneWidget);
-    expect(find.text('Чаты'), findsOneWidget);
+  testWidgets('VERZU authentication screen renders', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AuthScreen()));
+    expect(find.text('VERZU'), findsOneWidget);
+    expect(find.text('Войти'), findsOneWidget);
+    expect(find.text('Нет аккаунта? Зарегистрироваться'), findsOneWidget);
   });
 }
