@@ -1,7 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'auth_screen.dart';
 
-void main() {
-  runApp(const VerzuApp());
+const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final configured = _supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty;
+  if (configured) {
+    await Supabase.initialize(
+      url: _supabaseUrl,
+      publishableKey: _supabaseKey,
+    );
+  }
+  runApp(VerzuApp(supabaseConfigured: configured));
 }
 
 const _background = Color(0xFF09090D);
@@ -11,7 +24,9 @@ const _violet = Color(0xFF9B75FF);
 const _muted = Color(0xFF9693A5);
 
 class VerzuApp extends StatelessWidget {
-  const VerzuApp({super.key});
+  const VerzuApp({super.key, required this.supabaseConfigured});
+
+  final bool supabaseConfigured;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +43,28 @@ class VerzuApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
-      home: const MessengerHome(),
+      home: supabaseConfigured ? const AuthGate() : const MessengerHome(),
+    );
+  }
+}
+
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Supabase.instance.client.auth;
+    return StreamBuilder<AuthState>(
+      stream: auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const AuthScreen();
+        }
+        final session = snapshot.data?.session ?? auth.currentSession;
+        if (session == null) return const AuthScreen();
+        return const MessengerHome();
+      },
     );
   }
 }
