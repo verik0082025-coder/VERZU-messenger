@@ -37,4 +37,4 @@ Email confirmation may be required depending on the Supabase Auth settings.
 ## Platforms and status
 Flutter supports Android and iOS from this codebase. iOS builds and signing require macOS with Xcode. Windows/macOS/Linux desktop targets can be enabled later.
 
-Live text messaging is implemented in the app code. Audio/video call buttons, contacts discovery, attachments, push notifications, message editing/deletion, and end-to-end encryption are not implemented yet. Run the GitHub Actions Flutter analysis and tests before treating a build as release-ready.
+Live text messaging is implemented in the app code. A Flutter CI workflow runs static analysis and widget tests on pushes to main. Audio/video call buttons, contacts discovery, attachments, push notifications, message editing/deletion, and end-to-end encryption are not implemented yet. Run the GitHub Actions Flutter analysis and tests before treating a build as release-ready.
