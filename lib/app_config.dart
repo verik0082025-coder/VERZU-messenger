@@ -1,11 +1,11 @@
 const supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
-  defaultValue: 'https://geodzkquclvmfdhufgfo.supabase.co',
+  defaultValue: 'https://b4c6067d7205cecc9974459ac7e92a17.supa.tatcloud.ru',
 );
 
 const supabasePublishableKey = String.fromEnvironment(
   'SUPABASE_PUBLISHABLE_KEY',
-  defaultValue: 'sb_publishable_qLgUtNtL2Hd9N3hzdAmZzg_l7NGS8S7',
+  defaultValue: 'sb_publishable_Zn9GH1WNgC1QdSelWVXqVSOs824q',
 );
 
 final supabaseConfigured =
