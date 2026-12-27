@@ -7,6 +7,7 @@ Cross-platform messenger built with Flutter for Android and iOS. Desktop targets
 - Email/password registration and sign-in via Supabase Auth.
 - Unique VERZU usernames displayed in the profile.
 - Direct conversations created by username.
+- Group conversations with a title and multiple VERZU username participants.
 - Messages stored in PostgreSQL and delivered to open chat screens through Supabase Realtime.
 - Row Level Security protects profiles, conversations, memberships, and messages.
 
@@ -15,6 +16,7 @@ The dedicated VERZU project is already provisioned and the SQL migrations are ap
 - `supabase/migrations/0001_initial_schema.sql` — core tables, RLS, triggers, Realtime publication.
 - `supabase/migrations/0002_usernames_and_direct_chats.sql` — username generation and direct-chat RPC.
 - `supabase/migrations/0003_profile_relationship_and_backfill.sql` — profile relationship for chat member lookups and profile backfill.
+- `supabase/migrations/0004_group_conversations.sql` — authenticated group creation by username.
 
 The app contains the project URL and public publishable key. Start it with:
 
@@ -31,6 +33,7 @@ The publishable key is intended for client apps. Never put a Supabase service-ro
 3. Give that username to another VERZU user.
 4. In Chats, tap the new-chat button and enter their username.
 5. Messages are persisted in the database and synced to the other participant while the chat is open.
+6. To create a group, tap the `+` button, choose `Создать группу`, enter a title, and list participant usernames separated by commas or spaces.
 
 Email confirmation may be required depending on the Supabase Auth settings.
 
