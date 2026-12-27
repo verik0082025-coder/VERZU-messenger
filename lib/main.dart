@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_screen.dart';
+import 'live_chats_page.dart';
 
 // Supabase publishable keys are intended for client apps. Never place a service-role key here.
 const _supabaseUrl = String.fromEnvironment(
