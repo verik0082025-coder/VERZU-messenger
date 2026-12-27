@@ -8,6 +8,12 @@ const _chatAlt = Color(0xFF1D1B29);
 const _chatViolet = Color(0xFF9B75FF);
 const _chatMuted = Color(0xFF9693A5);
 
+// showDialog completes when pop starts, before the reverse transition removes
+// its TextFields. Delay disposal so focused fields are not torn down mid-frame.
+void _disposeDialogController(TextEditingController controller) {
+  Future<void>.delayed(const Duration(milliseconds: 500), controller.dispose);
+}
+
 class LiveChatsPage extends StatefulWidget {
   const LiveChatsPage({super.key});
 
@@ -53,7 +59,7 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
         ],
       ),
     );
-    controller.dispose();
+    _disposeDialogController(controller);
     if (username == null || username.isEmpty || !mounted) return;
     try {
       final id = await _service.createDirectChat(username);
@@ -117,8 +123,8 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
         ],
       ),
     );
-    titleController.dispose();
-    membersController.dispose();
+    _disposeDialogController(titleController);
+    _disposeDialogController(membersController);
     if (values == null || !mounted) return;
 
     final title = values['title'] ?? '';
@@ -518,7 +524,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    __disposeDialogController(controller);
     super.dispose();
   }
 
