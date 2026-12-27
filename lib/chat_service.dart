@@ -129,6 +129,34 @@ class VerzuChatService {
     });
   }
 
+  Future<List<Map<String, dynamic>>> loadPublicGroups() async {
+    final rows = await _client
+        .from('conversations')
+        .select('id, title, created_at')
+        .eq('kind', 'group')
+        .eq('is_discoverable', true)
+        .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<void> joinPublicGroup(String conversationId) async {
+    await _client.rpc(
+      'join_public_group',
+      params: {'p_conversation_id': conversationId},
+    );
+  }
+
+  Future<String> createPublicGroup(String title, String developerCode) async {
+    final result = await _client.rpc(
+      'create_public_group',
+      params: {
+        'p_title': title.trim(),
+        'p_code': developerCode,
+      },
+    );
+    return result as String;
+  }
+
   Future<Map<String, dynamic>> myProfile() async {
     return await _client
         .from('profiles')
