@@ -70,6 +70,106 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
     }
   }
 
+  Future<void> _newGroup() async {
+    final titleController = TextEditingController();
+    final membersController = TextEditingController();
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Создать группу'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              maxLength: 80,
+              decoration: const InputDecoration(
+                labelText: 'Название группы',
+                hintText: 'Например, Друзья',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: membersController,
+              minLines: 1,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'VERZU username участников',
+                hintText: 'user_12345, user_67890',
+                helperText: 'Можно указать несколько через запятую или пробел.',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, {
+              'title': titleController.text.trim(),
+              'members': membersController.text.trim(),
+            }),
+            child: const Text('Создать'),
+          ),
+        ],
+      ),
+    );
+    titleController.dispose();
+    membersController.dispose();
+    if (values == null || !mounted) return;
+
+    final title = values['title'] ?? '';
+    final usernames = (values['members'] ?? '')
+        .split(RegExp(r'[,\\s]+'))
+        .map((value) => value.trim().replaceFirst(RegExp(r'^@'), ''))
+        .where((value) => value.isNotEmpty)
+        .toSet()
+        .toList();
+    try {
+      final id = await _service.createGroup(title, usernames);
+      _reload();
+      final chats = await _service.loadChats();
+      final matches = chats.where((chat) => chat.id == id);
+      if (matches.isNotEmpty && mounted) await _open(matches.first);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _showCreateMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: _chatSurface,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.person_add_alt_1, color: _chatViolet),
+              title: const Text('Личный диалог'),
+              onTap: () => Navigator.pop(sheetContext, 'direct'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.group_add_outlined, color: _chatViolet),
+              title: const Text('Создать группу'),
+              onTap: () => Navigator.pop(sheetContext, 'group'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'direct') await _newChat();
+    if (choice == 'group') await _newGroup();
+  }
+
   Future<void> _open(VerzuChat chat) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => LiveChatScreen(chat: chat, service: _service),
@@ -130,6 +230,12 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
                       icon: const Icon(Icons.add),
                       label: const Text('Новый диалог'),
                     ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _newGroup,
+                      icon: const Icon(Icons.group_add_outlined),
+                      label: const Text('Создать группу'),
+                    ),
                   ],
                 ),
               ),
@@ -156,10 +262,21 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                const Text('ПОСЛЕДНИЕ ДИАЛОГИ',
-                  style: TextStyle(color: _chatMuted, fontSize: 10,
-                    letterSpacing: 1.7, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('ПОСЛЕДНИЕ ДИАЛОГИ',
+                        style: TextStyle(color: _chatMuted, fontSize: 10,
+                          letterSpacing: 1.7, fontWeight: FontWeight.w700)),
+                    ),
+                    TextButton.icon(
+                      onPressed: _newGroup,
+                      icon: const Icon(Icons.group_add_outlined, size: 17),
+                      label: const Text('Группа'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 for (final chat in chats)
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
@@ -185,10 +302,10 @@ class _LiveChatsPageState extends State<LiveChatsPage> {
         },
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _newChat,
+        onPressed: _showCreateMenu,
         backgroundColor: _chatViolet,
         foregroundColor: Colors.white,
-        child: const Icon(Icons.edit),
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -208,6 +325,13 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
   final _controller = TextEditingController();
   bool _sending = false;
   String? _error;
+  late final Stream<List<Map<String, dynamic>>> _messageStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _messageStream = widget.service.messages(widget.chat.id);
+  }
 
   @override
   void dispose() {
@@ -276,7 +400,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
         children: [
           Expanded(
             child: StreamBuilder<List<Map<String, dynamic>>>(
-              stream: widget.service.messages(widget.chat.id),
+              stream: _messageStream,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(child: Text('Ошибка: ${snapshot.error}'));
