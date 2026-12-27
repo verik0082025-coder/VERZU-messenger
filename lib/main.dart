@@ -31,6 +31,12 @@ const _surfaceAlt = Color(0xFF1D1B29);
 const _violet = Color(0xFF9B75FF);
 const _muted = Color(0xFF9693A5);
 
+// Dialog routes finish their reverse animation after showDialog returns.
+// Keep text controllers alive until their TextFields are fully unmounted.
+void _disposeDialogController(TextEditingController controller) {
+  Future<void>.delayed(const Duration(milliseconds: 500), controller.dispose);
+}
+
 class VerzuApp extends StatelessWidget {
   const VerzuApp({super.key, required this.supabaseConfigured});
 
@@ -281,7 +287,7 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
-    codeController.dispose();
+    _disposeDialogController(codeController);
     if (code == null || !context.mounted) return;
 
     final titleController = TextEditingController();
@@ -310,7 +316,7 @@ class SettingsPage extends StatelessWidget {
         ],
       ),
     );
-    titleController.dispose();
+    _disposeDialogController(titleController);
     if (title == null || title.trim().isEmpty || !context.mounted) return;
 
     try {
