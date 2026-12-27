@@ -1,31 +1,28 @@
 # VERZU Messenger
 
-A cross-platform messaging app for Android and iOS, with desktop support planned.
+Cross-platform messenger built with Flutter for Android and iOS. Desktop targets are planned.
 
-## Product direction
-- Flutter client shared across Android, iOS, and desktop.
-- Dark graphite interface with VERZU violet accents.
-- Supabase planned for authentication, PostgreSQL data, and file storage.
-- Realtime messaging and push notifications will be added in later milestones.
-- WebRTC voice/video calling is planned after the messaging MVP.
+## Current milestone
+- Flutter UI foundation with dark graphite / violet VERZU branding.
+- Email/password registration and sign-in via Supabase Auth.
+- Dedicated PostgreSQL schema and Row Level Security policies for profiles, conversations, members, and messages.
+- Local demo mode remains available when Supabase build settings are not supplied.
 
-## Current status
-**Milestone 0 — UI foundation.** This repository currently contains the Flutter app source and a local demo interface. It does not yet send messages or provide real accounts.
+## Supabase setup
+1. Create a **separate Supabase project** for VERZU Messenger. Do not reuse the unrelated `verzu-music` project.
+2. Open the new project's SQL Editor and run `supabase/migrations/0001_initial_schema.sql`.
+3. Copy the Project URL and publishable key from the project's Connect panel.
+4. Run the app with build-time values:
 
-## Requirements
-- Flutter stable SDK
-- Dart SDK compatible with Flutter
-
-## Run
 ```bash
 flutter pub get
-flutter run
+flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-To generate native platform folders if needed:
-```bash
-flutter create --platforms=android,ios,windows .
-```
+For release builds, pass the same values through your build pipeline. Never put a Supabase service-role/secret key in a mobile app or GitHub.
 
-## Security
-Never commit Supabase service-role keys, signing keys, passwords, or other secrets. Use environment-specific configuration and keep privileged keys on the server.
+## Platforms
+Flutter supports Android and iOS from this codebase. iOS builds and signing require macOS with Xcode. Windows/macOS/Linux desktop targets can be enabled later.
+
+## Important
+The current sign-in flow is real when configured with a Supabase project. The chat list and message screen are still demo UI; live cross-device messaging is the next implementation milestone. Enable email confirmation and configure Auth redirect URLs before public testing.
