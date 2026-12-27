@@ -221,7 +221,9 @@ class _TopBar extends StatelessWidget {
 }
 
 class _ChatsPage extends StatelessWidget {
-  const _ChatsPage();
+  const _ChatsPage({required this.onChatOpen});
+
+  final ValueChanged<_ChatData> onChatOpen;
 
   static const _demoChats = [
     _ChatData('Александр', 'Давай вечером созвонимся', '21:42', 'A', 2, true),
@@ -262,7 +264,8 @@ class _ChatsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        for (final chat in _demoChats)\n          _ChatTile(chat: chat, onTap: () => onChatOpen(chat)),
+        for (final chat in _demoChats)
+          _ChatTile(chat: chat, onTap: () => onChatOpen(chat)),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(14),
@@ -277,7 +280,7 @@ class _ChatsPage extends StatelessWidget {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Это демонстрационный интерфейс. Подключение аккаунтов и реальных сообщений — следующий этап.',
+                  'Аккаунты VERZU уже подключены. Реальные диалоги подключаются следующим этапом.',
                   style: TextStyle(color: Color(0xFFD4C8F5), fontSize: 12),
                 ),
               ),
@@ -308,8 +311,10 @@ class _ChatData {
 }
 
 class _ChatTile extends StatelessWidget {
-  const _ChatTile({required this.chat});
+  const _ChatTile({required this.chat, required this.onTap});
+
   final _ChatData chat;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +322,7 @@ class _ChatTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 7),
       child: InkWell(
         borderRadius: BorderRadius.circular(17),
-        onTap: () {},
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
           child: Row(
