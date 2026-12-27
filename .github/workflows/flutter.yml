@@ -8,6 +8,9 @@ on:
 
 jobs:
   analyze-and-test:
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +27,15 @@ jobs:
       - name: Test
         run: flutter test
       - name: Build Android debug APK
-        run: flutter build apk --debug
+        run: |
+          build_args=()
+          if [[ -n "${SUPABASE_URL}" ]]; then
+            build_args+=(--dart-define="SUPABASE_URL=${SUPABASE_URL}")
+          fi
+          if [[ -n "${SUPABASE_PUBLISHABLE_KEY}" ]]; then
+            build_args+=(--dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}")
+          fi
+          flutter build apk --debug "${build_args[@]}"
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
