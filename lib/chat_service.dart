@@ -100,6 +100,17 @@ class VerzuChatService {
     return result as String;
   }
 
+  Future<String> createGroup(String title, List<String> usernames) async {
+    final result = await _client.rpc(
+      'create_group_conversation',
+      params: {
+        'p_title': title.trim(),
+        'p_usernames': usernames.map((name) => name.trim()).where((name) => name.isNotEmpty).toList(),
+      },
+    );
+    return result as String;
+  }
+
   Stream<List<Map<String, dynamic>>> messages(String conversationId) {
     return _client
         .from('messages')
